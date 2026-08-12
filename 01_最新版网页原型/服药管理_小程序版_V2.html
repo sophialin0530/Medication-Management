@@ -1,0 +1,513 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>服药管理 V2</title>
+<style>
+:root{
+  --green:#208a3a;--green-dark:#176b2d;--green-soft:#edf7ee;
+  --amber:#d98500;--amber-soft:#fff7e8;--coral:#d9584f;--coral-soft:#fff1ef;
+  --ink:#171b18;--muted:#707870;--line:#e5e9e4;--paper:#fffefa;--bg:#f7f8f5;
+  --r:16px;--shadow:0 8px 26px rgba(30,60,38,.06);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%;background:#eef1ed;color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer}
+.shell{min-height:100dvh;display:flex;justify-content:center}
+.app{position:relative;width:100%;max-width:430px;height:100dvh;min-height:640px;background:var(--paper);overflow:hidden;display:flex;flex-direction:column}
+.nav{height:88px;flex:0 0 auto;padding:44px 20px 0;display:flex;align-items:center;justify-content:center;background:rgba(255,254,250,.96);border-bottom:1px solid var(--line);z-index:5}
+.nav h1{margin:0;font-size:19px;line-height:44px}
+.nav .back{position:absolute;left:12px;top:46px;width:40px;height:40px;border:0;background:none;font-size:28px;color:var(--ink)}
+.content{flex:1;overflow-y:auto;padding:20px 18px 96px;scroll-behavior:smooth}
+.tabs{position:absolute;left:0;right:0;bottom:0;height:72px;background:rgba(255,254,250,.97);border-top:1px solid var(--line);display:flex;z-index:10;padding-bottom:env(safe-area-inset-bottom)}
+.tab{flex:1;border:0;background:none;color:#8a918c;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:12px}
+.tab .ico{font-size:21px;line-height:1}
+.tab.on{color:var(--green);font-weight:700}
+.card{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:14px}
+.soft-card{background:var(--green-soft);border-color:#d9eadc}
+.amber-card{background:var(--amber-soft);border-color:#f0dfbb}
+.section-title{font-size:18px;font-weight:760;margin:24px 2px 12px}
+.eyebrow{font-size:12px;color:var(--muted);font-weight:650}
+.muted{color:var(--muted);font-size:13px;line-height:1.55}
+.strong{font-weight:760}
+.row{display:flex;align-items:center;gap:12px}
+.grow{flex:1;min-width:0}
+.between{justify-content:space-between}
+.stack{display:flex;flex-direction:column;gap:4px;min-width:0}
+.divider{height:1px;background:var(--line);margin:14px 0}
+.btn{min-height:48px;border-radius:13px;border:1px solid var(--line);padding:10px 16px;font-weight:700;background:#fff;color:var(--ink)}
+.btn.primary{background:var(--green);border-color:var(--green);color:#fff}
+.btn.outline{border-color:var(--green);color:var(--green)}
+.btn.amber{border-color:#efd8aa;background:var(--amber-soft);color:#8a5a00}
+.btn.ghost{background:var(--bg);color:var(--muted)}
+.btn.full{width:100%}
+.btns{display:flex;gap:10px}
+.btns .btn{flex:1}
+.field{width:100%;min-height:48px;border:1px solid var(--line);border-radius:12px;background:#fff;padding:12px;color:var(--ink);outline:none}
+.field:focus{border-color:var(--green);box-shadow:0 0 0 3px rgba(32,138,58,.09)}
+textarea.field{min-height:112px;resize:vertical}
+.label{display:block;font-size:13px;font-weight:700;margin:14px 0 7px}
+.pill{display:inline-flex;align-items:center;border-radius:999px;background:var(--green-soft);color:var(--green-dark);padding:4px 10px;font-size:12px}
+.pill.amber{background:var(--amber-soft);color:#946000}
+.pill.gray{background:#f0f2ef;color:#687068}
+.chipbar{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:40px;padding:8px 16px;border-radius:12px;border:1px solid var(--line);background:#fff;color:var(--ink)}
+.chip.on{border-color:var(--green);background:var(--green-soft);color:var(--green-dark);font-weight:700}
+.daybar{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.day{width:100%;aspect-ratio:1;border-radius:50%;border:1px solid var(--line);background:#fff;padding:0;font-size:13px}
+.day.on{background:var(--green);border-color:var(--green);color:#fff;font-weight:700}
+.time-row{display:flex;gap:8px;align-items:center;margin-top:8px}
+.time-row .field{flex:1}
+.stock-meter{height:7px;flex:1;border-radius:999px;background:#edf0ed;overflow:hidden}
+.stock-meter i{height:100%;display:block;background:var(--green)}
+.stock-panel{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.stock-panel.low .stock-meter i{background:var(--amber)}
+.stock-panel.low{color:#946000}
+.stock-summary{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.stock-actions{display:flex;align-items:center;gap:12px}
+.stock-actions .stock-meter{min-width:70px}
+.banner{border-radius:13px;padding:12px 14px;background:var(--amber-soft);color:#7e560b;font-size:13px;line-height:1.55;margin-bottom:14px}
+.banner.safe{background:var(--green-soft);color:#376642}
+.banner.warn{background:var(--coral-soft);color:#914039}
+.cat-hero{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.cat-hero img{width:122px;height:auto;object-fit:contain;flex:0 0 auto}
+.next-card{padding:18px;background:linear-gradient(145deg,#fffdf8,#fff8e9);border-color:#efdfbd}
+.next-time{font-size:21px;color:var(--amber);font-weight:760}
+.med-name{font-size:20px;font-weight:800;line-height:1.35;word-break:break-word}
+.timeline{padding:4px}
+.timeline-item{display:grid;grid-template-columns:54px 14px minmax(0,1fr) auto;gap:10px;align-items:center;padding:16px 12px;border-bottom:1px solid var(--line)}
+.timeline-item:last-child{border:0}
+.timeline-item>.pill{justify-self:end;white-space:nowrap}
+.dot{width:12px;height:12px;border:2px solid var(--amber);border-radius:50%}
+.dot.done{border-color:var(--green);background:var(--green)}
+.medicine{display:grid;grid-template-columns:58px 1fr auto;gap:12px;align-items:center}
+.med-card{padding:16px}
+.medicine-head{display:grid;grid-template-columns:58px minmax(0,1fr) 18px;gap:12px;align-items:center}
+.med-icon{width:58px;height:58px;border-radius:14px;background:var(--green-soft);display:grid;place-items:center;font-size:28px}
+.chev{color:#9aa09b;font-size:26px}
+.list-card{padding:0 16px}
+.list-row{min-height:58px;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line)}
+.list-row:last-child{border-bottom:0}
+.list-row .grow{flex:1}
+.list-icon{width:30px;color:var(--green);font-size:21px;text-align:center}
+.profile{background:linear-gradient(145deg,#f4f8f1,#fffefa);overflow:hidden;position:relative}
+.profile:after{content:"";position:absolute;width:120px;height:120px;border-radius:50%;right:-30px;bottom:-44px;background:#dfeede}
+.avatar{width:76px;height:76px;border-radius:50%;background:#dceadb;display:grid;place-items:center;font-size:38px;border:4px solid #fff}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.stat{text-align:center;border-radius:14px;padding:14px 8px;background:#fff;border:1px solid var(--line)}
+.stat b{display:block;font-size:26px;color:var(--green);margin-top:5px}
+.stat.amber b{color:var(--amber)}
+.stat.coral b{color:var(--coral)}
+.method{min-height:112px}
+.method .med-icon{width:66px;height:66px;font-size:30px}
+.notice-preview{background:#27312a;color:#fff;border-radius:14px;padding:14px}
+.notice-preview .muted{color:#bfc8c1}
+.seg{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--line);border-radius:12px;padding:3px;background:#fff}
+.seg button{min-height:39px;border:0;border-radius:9px;background:none}
+.seg button.on{background:var(--green);color:#fff;font-weight:700}
+.toggle{width:48px;height:28px;border-radius:999px;background:#d9ddda;border:0;padding:3px;display:flex;justify-content:flex-start}
+.toggle:after{content:"";width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.2)}
+.toggle.on{background:var(--green);justify-content:flex-end}
+.feelings{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.feeling{min-height:92px;border-radius:13px;border:1px solid var(--line);background:#fff;font-size:14px}
+.feeling span{display:block;font-size:28px;margin-bottom:4px}
+.feeling.on{border-color:var(--green);background:var(--green-soft);color:var(--green-dark);font-weight:700}
+.bottom-action{position:sticky;bottom:-78px;padding:14px 0 2px;background:linear-gradient(transparent,var(--paper) 24%)}
+.lock{position:absolute;inset:0;z-index:50;background:rgba(20,27,22,.96);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:28px}
+.lock .lock-icon{font-size:52px;margin-bottom:12px}
+.toast{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);background:rgba(22,28,24,.92);color:#fff;border-radius:12px;padding:11px 18px;z-index:80;opacity:0;pointer-events:none;transition:.18s;white-space:nowrap}
+.toast.show{opacity:1}
+.empty{text-align:center;padding:38px 14px;color:var(--muted)}
+.empty img{width:142px;display:block;margin:0 auto 16px}
+@media(min-width:431px){.app{box-shadow:0 18px 60px rgba(24,42,29,.16)}}
+@media(max-height:700px){.nav{height:62px;padding-top:18px}.nav .back{top:19px}.content{padding-top:14px}}
+</style>
+</head>
+<body>
+<div class="shell">
+  <main class="app" id="app">
+    <header class="nav"><button class="back" id="back" hidden aria-label="返回">‹</button><h1 id="title">今日</h1></header>
+    <section class="content" id="content"></section>
+    <nav class="tabs" id="tabs"></nav>
+    <div class="toast" id="toast"></div>
+    <input id="photoInput" type="file" accept="image/*" hidden>
+    <input id="jsonInput" type="file" accept="application/json" hidden>
+  </main>
+</div>
+<script>
+const STORAGE_KEY='medv3_user_web';
+const RELATIONS=['闺蜜','伴侣','室友','家人','自定义'];
+const CAT_ASSET='./服药管理_V2_assets/home-cat-medkit.png';
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const localDateKey=(d=new Date())=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const todayKey=()=>localDateKey();
+const dayNumber=()=>new Date().getDay()||7;
+const statusText=s=>({taken:'已完成',snoozed:'稍后',skipped:'已跳过',missed:'需关心'}[s]||'待服用');
+const seed=()=>({version:3,profile:{name:''},externalMode:'life_text',privacyUnlocked:true,relatives:[],meds:[],checkins:{},relativeVisible:{}});
+let state=null;
+let route={type:'tab',tab:'home'};
+let draft=null;
+let lockNeeded=false;
+function migrateState(raw){
+  const base=seed(),s=raw&&typeof raw==='object'?raw:base;
+  s.version=3;s.profile=s.profile||{name:''};
+  if(s.family&&!s.relatives)s.relatives=s.family.map((x,i)=>({id:x.id||`r${i+1}`,name:x.name,relation:x.relation||'家人'}));
+  s.relatives=Array.isArray(s.relatives)?s.relatives:base.relatives;
+  s.meds=Array.isArray(s.meds)?s.meds:base.meds;
+  s.checkins=s.checkins&&typeof s.checkins==='object'?s.checkins:{};
+  for(const m of s.meds){
+    if(!Array.isArray(s.checkins[m.id])){
+      const old=s.checkins[m.id];
+      s.checkins[m.id]=old&&old.status?[{date:todayKey(),slot:(m.schedule?.weekday?.[0]||'09:00'),status:old.status,ts:old.ts||Date.now()}]:[];
+    }
+    if(!m.scheduleV3){
+      const old=m.schedule||{},times=[...(old.weekday||[]),...(old.weekend||[])];
+      m.scheduleV3={days:[1,2,3,4,5,6,7],times:[...new Set(times.length?times:['09:00'])].sort()};
+    }
+    m.scheduleV3.days=Array.isArray(m.scheduleV3.days)?m.scheduleV3.days:[1,2,3,4,5,6,7];
+    m.scheduleV3.times=Array.isArray(m.scheduleV3.times)?m.scheduleV3.times:['09:00'];
+    m.alias=m.alias||'小任务';
+    m.dietRules=Array.isArray(m.dietRules)?m.dietRules:[];
+    m.startDate=m.startDate||todayKey();m.endDate=m.endDate||'';
+    m.stockEnabled=!!m.stockEnabled;
+    m.stockQty=Number.isFinite(Number(m.stockQty))?Number(m.stockQty):0;
+    m.stockThreshold=Number.isFinite(Number(m.stockThreshold))?Number(m.stockThreshold):0;
+    m.doseCount=Number.isFinite(Number(m.doseCount))?Number(m.doseCount):1;
+    m.unit=m.unit||((m.dose||'').match(/[^\d.\s]+/)||['片'])[0];
+    m.dose=`${m.doseCount}${m.unit}`;
+  }
+  s.relativeVisible=s.relativeVisible||{};
+  for(const m of s.meds){
+    const v=s.relativeVisible[m.id];
+    if(Array.isArray(v))continue;
+    s.relativeVisible[m.id]=v?s.relatives.map(r=>r.id):[];
+  }
+  s.externalMode=['detail','alias','life_text','low_sensitive'].includes(s.externalMode)?s.externalMode:'life_text';
+  return s;
+}
+function load(){
+  try{state=migrateState(JSON.parse(localStorage.getItem(STORAGE_KEY)||'null'));}catch(e){state=seed();}
+  save();
+}
+function save(){localStorage.setItem(STORAGE_KEY,JSON.stringify(state));}
+function medActiveToday(m){
+  const now=todayKey();
+  return (!m.startDate||m.startDate<=now)&&(!m.endDate||m.endDate>=now)&&(m.scheduleV3?.days||[]).includes(dayNumber());
+}
+function todaySlots(m){return medActiveToday(m)?(m.scheduleV3?.times||[]):[]}
+function logs(medId){return state.checkins[medId]||[]}
+function doseLog(medId,slot,date=todayKey()){return logs(medId).find(x=>x.date===date&&x.slot===slot)}
+function setDose(medId,slot,status,extra={},date=todayKey()){
+  const arr=logs(medId),i=arr.findIndex(x=>x.date===date&&x.slot===slot);
+  const previous=i>=0?arr[i]:null,row={date,slot,status,ts:Date.now(),...extra};
+  i>=0?arr.splice(i,1,row):arr.push(row);state.checkins[medId]=arr;save();
+  const m=state.meds.find(x=>x.id===medId);
+  if(m?.stockEnabled&&status==='taken'&&previous?.status!=='taken')m.stockQty=Math.max(0,m.stockQty-(m.doseCount||1));
+  if(m?.stockEnabled&&status!=='taken'&&previous?.status==='taken')m.stockQty+=m.doseCount||1;
+  save();
+}
+function doseItems(){
+  return state.meds.flatMap(m=>todaySlots(m).map(slot=>({m,slot,log:doseLog(m.id,slot)}))).sort((a,b)=>a.slot.localeCompare(b.slot));
+}
+function plannedTs(date,slot){return new Date(`${date}T${slot}:00`).getTime()}
+function slotStatus(m,slot,date=todayKey()){
+  const log=doseLog(m.id,slot,date);
+  if(log)return log.status;
+  return Date.now()>plannedTs(date,slot)+30*60000?'missed':'pending';
+}
+function nextDose(){return doseItems().find(x=>!x.log||!['taken','skipped'].includes(x.log.status))||doseItems()[0]}
+function medSummary(m){
+  const rows=todaySlots(m).map(slot=>doseLog(m.id,slot));
+  const slots=todaySlots(m);
+  return {total:slots.length,taken:rows.filter(x=>x?.status==='taken').length,snoozed:rows.filter(x=>x?.status==='snoozed').length,care:slots.filter(slot=>slotStatus(m,slot)==='missed').length};
+}
+function actualText(log){return log?.status==='taken'&&log.ts?new Date(log.ts).toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'}):''}
+function dietNotice(m,log){
+  if(!log?.ts||log.status!=='taken')return '';
+  const r=(m.dietRules||[]).find(x=>x.direction==='after'&&Number(x.window_min)>0);
+  if(!r)return '';
+  const end=new Date(log.ts+Number(r.window_min)*60000);
+  if(end.getTime()<=Date.now())return '';
+  return `${end.toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'})} 前${r.display_text||r.label||'遵循间隔提醒'}`;
+}
+function aggregateForRelative(relId){
+  const meds=state.meds.filter(m=>(state.relativeVisible[m.id]||[]).includes(relId));
+  const sums=meds.map(m=>medSummary(m));
+  return {visible:meds.length,total:sums.reduce((n,x)=>n+x.total,0),taken:sums.reduce((n,x)=>n+x.taken,0),snoozed:sums.reduce((n,x)=>n+x.snoozed,0),care:sums.reduce((n,x)=>n+x.care,0)};
+}
+const preferredMap=[
+  ['氯雷他定',['雷雷','小雷','晴晴']],['氨氯地平',['平平','小绿','晨晨']],['二甲双胍',['晨晨','双双','稳稳']],['维生素',['小绿','元气','维维']]
+];
+function cleanName(name){return name.replace(/[片胶囊颗粒口服液缓释苯磺酸盐酸维生素制剂药]/g,'').trim()}
+function recommendNickname(name){
+  const used=new Set(state.meds.map(m=>m.alias));
+  let cands=[];for(const [k,v] of preferredMap)if(name.includes(k))cands.push(...v);
+  const c=cleanName(name);if(c)cands.push(c.slice(-1).repeat(2),`小${c.slice(-1)}`);
+  cands=[...new Set(cands)].filter(Boolean).map(x=>{
+    if(!used.has(x))return x;
+    for(const s of ['A','B','1','2'])if(!used.has(x+s))return x+s;
+  }).filter(Boolean);
+  return cands.slice(0,4).length?cands.slice(0,4):['小任务','晨晨','安安'];
+}
+function extText(m){
+  if(state.externalMode==='detail')return `${m.realName} ${m.spec} 该到点了`;
+  if(state.externalMode==='alias')return `${m.alias}该到点了`;
+  if(state.externalMode==='low_sensitive')return '有一项待确认';
+  const lines=['今天的节奏别忘了','有件事别忘了','小任务到点了','该喝水了'];
+  return lines[Math.abs([...m.id].reduce((h,c)=>h*31+c.charCodeAt(0),0))%lines.length];
+}
+function toast(msg){const el=$('#toast');el.textContent=msg;el.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('show'),1400)}
+function go(name,params={}){
+  const prev=route;
+  route={type:'sub',name,params,from:route.type==='tab'?route.tab:(route.from||'home'),prev};
+  render();
+}
+function back(){route=route.prev||{type:'tab',tab:route.from||'home'};render()}
+function switchTab(tab){route={type:'tab',tab};render()}
+function render(){
+  const sub=route.type==='sub';
+  $('#back').hidden=!sub;$('#back').onclick=back;
+  $('#title').textContent=sub?({checkin:'服药打卡',add:'添加药品',confirm:'确认药品',schedule:'用药设置',relatives:'亲友协同',privacy:'隐私与通知',history:'服药记录'}[route.name]||'服药管理'):({home:'今日',meds:'我的药箱',mine:'我的'}[route.tab]);
+  $('#tabs').style.display=sub?'none':'flex';
+  $('#tabs').innerHTML=['home','meds','mine'].map((k,i)=>`<button class="tab ${route.tab===k?'on':''}" data-tab="${k}"><span class="ico">${['⌂','▣','♙'][i]}</span>${['今日','药箱','我的'][i]}</button>`).join('');
+  $('#tabs').querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
+  let html='';
+  if(!sub)html=route.tab==='home'?viewHome():route.tab==='meds'?viewMeds():viewMine();
+  else html=route.name==='checkin'?viewCheckin():route.name==='add'?viewAdd():route.name==='confirm'?viewConfirm():route.name==='schedule'?viewSchedule():route.name==='relatives'?viewRelatives():route.name==='history'?viewHistory():viewPrivacy();
+  $('#content').innerHTML=html;$('#content').scrollTop=0;bind();
+  if(lockNeeded)showLock();
+}
+function viewHome(){
+  if(!state.meds.length)return `<div class="empty"><img src="${CAT_ASSET}" alt="陪伴猫"><h2>欢迎使用服药管理</h2><p>轻松记录，安心每一天</p><button class="btn primary full" data-act="add">添加第一种药</button><button class="btn outline full" style="margin-top:10px" data-act="load-demo">查看示例</button><p class="muted">示例与真实数据分开，随时可以退出</p></div>`;
+  const next=nextDose(),items=doseItems(),low=state.meds.filter(m=>m.stockEnabled&&m.stockQty<=m.stockThreshold);
+  return `
+    <div class="cat-hero"><div><div class="eyebrow">今天 · ${new Date().toLocaleDateString('zh-CN',{month:'long',day:'numeric',weekday:'short'})}</div><h2 style="margin:7px 0 0">照顾好自己，从下一次提醒开始</h2></div><img src="${CAT_ASSET}" alt="小猫和绿色药箱"></div>
+    ${low.length?`<div class="banner" data-act="go-meds"><b>${esc(low.map(m=>m.alias).join('、'))}</b> 余量不多了，去药箱查看或补充数量。</div>`:''}
+    ${next?`<div class="card next-card">
+      <div class="next-time">下一次 · ${esc(next.slot)}</div>
+      <div class="med-name" style="margin-top:12px">${esc(next.m.realName)}</div>
+      <div class="muted">${esc(next.m.spec)} · ${esc(next.m.dose||'1片')} · ${esc(next.m.method||'口服')}</div>
+      <div class="btns" style="margin-top:18px"><button class="btn primary" data-act="quick-taken" data-id="${next.m.id}" data-slot="${next.slot}">✓ 已服用</button><button class="btn amber" data-act="quick-snooze" data-id="${next.m.id}" data-slot="${next.slot}">稍后提醒</button></div>
+    </div>`:''}
+    <div class="section-title">今日时间线</div>
+    <div class="card timeline">${items.map(x=>`<div class="timeline-item" data-act="checkin" data-id="${x.m.id}" data-slot="${x.slot}">
+      <b>${esc(x.slot)}</b><span class="dot ${x.log?.status==='taken'?'done':''}"></span><span><b>${esc(x.m.realName)}</b><small class="muted" style="display:block">${esc(x.m.spec)} · ${esc(x.m.dose||'1片')} · ${esc(x.m.method||'口服')}</small>${actualText(x.log)?`<small style="display:block;color:var(--green)">实际 ${actualText(x.log)}${dietNotice(x.m,x.log)?` · ${esc(dietNotice(x.m,x.log))}`:''}</small>`:''}${x.log?.feeling?`<small class="muted" style="display:block">感受：${esc(x.log.feeling)}</small>`:''}</span><span class="pill ${x.log?.status==='snoozed'?'amber':'gray'}">${statusText(slotStatus(x.m,x.slot))}</span>
+    </div>`).join('')||'<div class="empty">今天暂无用药计划</div>'}</div>
+    <div class="muted" style="text-align:center">请以说明书、医生或药师指导为准</div>`;
+}
+function viewMeds(){
+  return `<div class="row between"><div class="muted">正在使用 ${state.meds.length} 种</div><button class="btn ghost" data-act="add">＋ 添加药品</button></div>
+    <div style="margin-top:16px">${state.meds.map(m=>`<div class="card med-card" data-act="edit-med" data-id="${m.id}">
+      <div class="medicine-head"><div class="med-icon">◉</div><div class="stack"><div class="strong">${esc(m.realName)}</div><div class="muted">${esc(m.spec||'未填写规格')} · ${(m.scheduleV3?.times||[]).join('、')||'未设置时间'}</div><div class="muted">外部称呼：${esc(m.alias)}</div></div><div class="chev">›</div></div>
+      ${m.stockEnabled?`<div class="stock-panel ${m.stockQty<=m.stockThreshold?'low':''}"><div class="stock-summary"><span>剩余 <b>${m.stockQty} ${esc(m.unit||'片')}</b></span>${m.stockQty<=m.stockThreshold?'<span class="pill amber">建议补充</span>':''}</div><div class="stock-actions"><span class="stock-meter"><i style="width:${Math.min(100,Math.max(5,m.stockQty/Math.max(m.stockThreshold*2,1)*100))}%"></i></span><button class="btn ghost" style="min-height:36px;padding:5px 12px" data-act="quick-stock" data-id="${m.id}">调整余量</button></div></div>`:'<div class="muted" style="margin-top:12px;padding-top:12px;border-top:1px solid var(--line)">未启用余量管理</div>'}
+    </div>`).join('')}</div><button class="btn outline full" data-act="add">＋ 添加药品</button>`;
+}
+function viewMine(){
+  const done=doseItems().filter(x=>x.log?.status==='taken').length;
+  return `<div class="card profile" data-act="edit-profile"><div class="row"><div class="avatar">☺</div><div><div class="med-name">${esc(state.profile?.name||'设置称呼')}</div><div class="muted">今日已完成 <b style="color:var(--green)">${done}</b> 次提醒 · 点击编辑</div></div></div></div>
+    <div class="section-title">关心与协同</div><div class="card list-card">
+      <div class="list-row" data-act="relatives"><span class="list-icon">♧</span><span class="grow"><b>亲友协同</b><small class="muted" style="display:block">${state.relatives.length} 位已连接</small></span><span class="chev">›</span></div>
+      <div class="list-row" data-act="relatives"><span class="list-icon">＋</span><span class="grow">邀请亲友</span><span class="chev">›</span></div></div>
+    <div class="section-title">提醒与隐私</div><div class="card list-card">
+      <div class="list-row" data-act="privacy"><span class="list-icon">♢</span><span class="grow">通知设置</span><span class="chev">›</span></div>
+      <div class="list-row" data-act="privacy"><span class="list-icon">♧</span><span class="grow">隐私与通知</span><span class="chev">›</span></div>
+      <div class="list-row" data-act="lock"><span class="list-icon">▣</span><span class="grow">隐私锁</span><span class="chev">›</span></div></div>
+    <div class="section-title">数据与记录</div><div class="card list-card">
+      <div class="list-row" data-act="history"><span class="list-icon">▤</span><span class="grow">服药记录</span><span class="chev">›</span></div>
+      <div class="list-row" data-act="export-anon"><span class="list-icon">▥</span><span class="grow">导出去敏版</span><span class="chev">›</span></div>
+      <div class="list-row" data-act="export-json"><span class="list-icon">⇩</span><span class="grow">导出 JSON 备份</span><span class="chev">›</span></div>
+      <div class="list-row" data-act="import-json"><span class="list-icon">⇧</span><span class="grow">导入 JSON 备份</span><span class="chev">›</span></div></div>`;
+}
+function viewCheckin(){
+  const m=state.meds.find(x=>x.id===route.params.id),slot=route.params.slot||todaySlots(m)[0],date=route.params.date||todayKey(),log=doseLog(m.id,slot,date);
+  const actual=draft?.actualTime||(log?.ts?new Date(log.ts).toTimeString().slice(0,5):new Date().toTimeString().slice(0,5));
+  return `<div class="card"><div class="row"><div class="next-time">${esc(slot)}</div><div class="divider" style="width:1px;height:54px;margin:0"></div><div><div class="med-name">${esc(m.realName)}</div><div class="muted">${esc(m.spec)} · ${esc(m.dose||'1片')} · ${esc(m.method||'口服')}</div></div></div></div>
+    <div style="text-align:center;padding:20px 0 8px"><div style="font-size:58px;color:var(--green)">✓</div><h2>${log?.status==='taken'?'已记录为已服用':'记录本次服用'}</h2></div>
+    <label class="label">实际服用时间</label><input class="field" type="time" id="actualTime" value="${actual}">
+    <div class="section-title">服用感受（可选）</div><div class="feelings">${['舒服','一般','不适'].map((x,i)=>`<button class="feeling ${draft?.feeling===x?'on':''}" data-act="feeling" data-v="${x}"><span>${['☺','—','⌢'][i]}</span>${x}</button>`).join('')}</div>
+    <label class="label">备注（可选）</label><textarea class="field" id="note" placeholder="记录身体感受或其他事项…">${esc(draft?.note||log?.note||'')}</textarea>
+    <div class="btns" style="margin-top:16px"><button class="btn primary" data-act="save-checkin" data-st="taken">完成</button><button class="btn amber" data-act="save-checkin" data-st="snoozed">稍后</button><button class="btn ghost" data-act="save-checkin" data-st="skipped">跳过</button></div>`;
+}
+function viewAdd(){
+  return `<h2>请选择添加方式</h2><p class="muted">每次只添加一种药，更容易核对</p>
+    ${[['scan','▥','扫药盒','扫描条码或批准文号'],['photo','▣','拍药盒','识别包装上的药品信息'],['manual','✎','手动添加','搜索或填写药品信息']].map(x=>`<div class="card method row" data-act="${x[0]}"><div class="med-icon">${x[1]}</div><div class="grow"><div class="med-name" style="font-size:18px">${x[2]}</div><div class="muted">${x[3]}</div></div><div class="chev">›</div></div>`).join('')}
+    <div class="banner safe">识别结果仅作候选，保存前需要你确认；药名、规格和剂量均可手动修改。</div><img src="${CAT_ASSET}" alt="" style="display:block;width:150px;margin:18px auto 0">`;
+}
+function ensureDraft(){
+  if(!draft)draft={realName:'',spec:'',form:'',manufacturer:'',alias:'',aliases:[],dose:'1片',doseCount:1,unit:'片',method:'口服',days:[1,2,3,4,5,6,7],times:['09:00'],newTime:'09:00',start:todayKey(),end:'',dietText:'',dietMinutes:'',stockEnabled:false,stockQty:'',stockThreshold:''};
+  if(!draft.aliases?.length)draft.aliases=recommendNickname(draft.realName);
+  if(!draft.alias)draft.alias=draft.aliases[0];
+}
+function draftFromMed(m){
+  const r=(m.dietRules||[]).find(x=>x.direction==='after')||{};
+  draft={editingId:m.id,realName:m.realName,spec:m.spec||'',form:m.form||'',manufacturer:m.manufacturer||'',alias:m.alias,aliases:[m.alias,...recommendNickname(m.realName)].filter((x,i,a)=>a.indexOf(x)===i),dose:m.dose||'1片',doseCount:m.doseCount||1,unit:m.unit||'片',method:m.method||'口服',days:[...(m.scheduleV3?.days||[])],times:[...(m.scheduleV3?.times||[])],newTime:'09:00',start:m.startDate||todayKey(),end:m.endDate||'',dietText:r.display_text||r.label||'',dietMinutes:r.window_min||'',stockEnabled:!!m.stockEnabled,stockQty:m.stockQty??'',stockThreshold:m.stockThreshold??''};
+}
+function viewConfirm(){
+  ensureDraft();
+  return `<div class="banner">可能匹配，请确认后保存</div>
+    <div class="section-title">药品信息 <span class="muted">（仅你可见）</span></div><div class="card">
+      <label class="label">真实药名</label><input class="field" id="realName" value="${esc(draft.realName)}">
+      <label class="label">药品规格（选填，用于核对）</label><input class="field" id="spec" placeholder="如：5mg/片、100ml/瓶" value="${esc(draft.spec)}"><p class="muted">这是包装上的药物含量，不决定每次服多少；看不懂可以先不填。</p>
+      <label class="label">剂型（选填）</label><input class="field" id="form" placeholder="如：片剂、胶囊、口服液" value="${esc(draft.form)}">
+      <label class="label">生产企业（可选）</label><input class="field" id="manufacturer" value="${esc(draft.manufacturer)}"></div>
+    <div class="section-title">外部称呼 <span class="muted">（别名）</span></div><p class="muted">用于锁屏提醒和亲友可见内容，可随时修改</p>
+    <div class="chipbar">${draft.aliases.map(a=>`<button class="chip ${draft.alias===a?'on':''}" data-act="alias" data-v="${esc(a)}">${esc(a)}</button>`).join('')}<button class="chip" data-act="custom-alias">＋ 自定义</button></div>
+    <input class="field" id="alias" value="${esc(draft.alias)}" style="margin-top:10px">
+    <div class="notice-preview" style="margin-top:14px"><div class="muted">锁屏通知预览</div><b id="preview">${esc(draft.alias)}该到点了</b></div>
+    <div class="bottom-action"><button class="btn primary full" data-act="to-schedule">保存并继续</button></div>`;
+}
+function viewSchedule(){
+  ensureDraft();
+  return `<div class="card medicine"><div class="med-icon">◉</div><div class="grow"><div class="med-name">${esc(draft.alias)}</div><div class="muted">${esc(draft.realName)} · ${esc(draft.spec)}</div></div><button class="btn ghost" data-act="edit-info">编辑药品信息</button></div>
+    <div class="card">
+      <label class="label">每次服用多少</label><div class="time-row"><input class="field" type="number" min="0.01" step="0.5" id="doseCount" value="${esc(draft.doseCount)}"><select class="field" id="unit">${['片','粒','袋','毫升','滴','喷','支','颗','克'].map(u=>`<option ${draft.unit===u?'selected':''}>${u}</option>`).join('')}</select></div>
+      <p class="muted">这里同时用于服药记录和服药后自动扣减余量。</p>
+      <label class="label">用法</label><select class="field" id="method"><option>口服</option><option>外用</option><option>其他</option></select>
+      <label class="label">重复日期</label><div class="daybar">${['一','二','三','四','五','六','日'].map((x,i)=>`<button class="day ${draft.days.includes(i+1)?'on':''}" data-act="toggle-day" data-day="${i+1}">${x}</button>`).join('')}</div>
+      <label class="label">服用时间（可添加多个）</label><div class="chipbar">${draft.times.map(t=>`<button class="chip on" data-act="remove-time" data-time="${t}">${t} ×</button>`).join('')}</div>
+      <div class="time-row"><input class="field" type="time" id="newTime" value="${esc(draft.newTime||'09:00')}"><button class="btn outline" data-act="add-time">添加时间</button></div>
+      <label class="label">开始日期</label><input class="field" type="date" id="start" value="${esc(draft.start)}">
+      <label class="label">结束日期（选填）</label><input class="field" type="date" id="end" value="${esc(draft.end||'')}">
+    </div><div class="banner">提醒仅供记录，请以说明书、医生或药师指导为准。</div>
+    <div class="card"><div class="strong">服后间隔提醒（选填）</div><p class="muted">例如填写“忌浓茶”和“120分钟”，打卡后显示具体截止时间。</p>
+      <label class="label">提醒内容</label><input class="field" id="dietText" placeholder="如：忌浓茶" value="${esc(draft.dietText||'')}">
+      <label class="label">服药后多少分钟</label><input class="field" type="number" min="0" id="dietMinutes" placeholder="如：120" value="${esc(draft.dietMinutes||'')}"></div>
+    <div class="card"><div class="row between"><div><div class="strong">药品余量与购药提醒</div><div class="muted">选填，不影响快速完成首次录入</div></div><button class="toggle ${draft.stockEnabled?'on':''}" data-act="toggle-stock"></button></div>
+      ${draft.stockEnabled?`<label class="label">当前剩余（${esc(draft.unit||'片')}）</label><input class="field" type="number" min="0" step="0.5" id="stockQty" value="${esc(draft.stockQty)}"><label class="label">剩余多少 ${esc(draft.unit||'片')} 时开始提醒</label><input class="field" type="number" min="0" step="0.5" id="stockThreshold" value="${esc(draft.stockThreshold)}">`:''}</div>
+    <div class="btns"><button class="btn primary" data-act="save-med">${draft.editingId?'保存修改':'保存并开启提醒'}</button>${draft.editingId?'<button class="btn ghost" data-act="stop-med">停用/删除</button>':''}</div>`;
+}
+function viewRelatives(){
+  return `<div class="banner">仅查看获授权状态，不显示药名、规格、剂量或诊断；亲友不能替你加药或打卡。</div>
+    <div class="stats">${['taken','snoozed','care'].map((k,i)=>{const sum=state.relatives.map(r=>aggregateForRelative(r.id)[k]).reduce((a,b)=>a+b,0);return `<div class="stat ${i===1?'amber':i===2?'coral':''}">${['已完成','稍后','需关心'][i]}<b>${sum}</b></div>`}).join('')}</div>
+    <div class="section-title">我的连接（${state.relatives.length}）</div>${state.relatives.map(r=>{const a=aggregateForRelative(r.id);return `<div class="card"><div class="row between"><div><div class="strong">${esc(r.name)} · ${esc(r.relation)}</div><div class="muted">${a.total?`今日状态：已完成 ${a.taken}，稍后 ${a.snoozed}`:'今日无排程'}</div></div><button class="btn outline" data-act="care" data-name="${esc(r.name)}">发一句关心</button></div></div>`}).join('')}
+    <button class="btn outline full" data-act="invite">＋ 邀请亲友</button><p class="muted">关系标签可设置：${RELATIONS.join(' / ')}</p>`;
+}
+function allDoseRows(){
+  return state.meds.flatMap(m=>logs(m.id).map(l=>({m,log:l}))).sort((a,b)=>(b.log.date+b.log.slot).localeCompare(a.log.date+a.log.slot));
+}
+function viewHistory(){
+  const rows=allDoseRows();
+  return `<div class="btns"><button class="btn outline" data-act="export-html">导出完整报告</button><button class="btn ghost" data-act="export-anon">导出去敏版</button></div>
+    <div class="section-title">服药记录</div>${rows.length?rows.map(({m,log})=>`<div class="card"><div class="row between"><div><div class="strong">${esc(m.realName)}</div><div class="muted">${esc(log.date)} · 计划 ${esc(log.slot)}</div></div><span class="pill ${log.status==='snoozed'?'amber':'gray'}">${statusText(log.status)}</span></div>${actualText(log)?`<div style="margin-top:10px;color:var(--green)">实际 ${actualText(log)}${dietNotice(m,log)?` · ${esc(dietNotice(m,log))}`:''}</div>`:''}${log.feeling?`<div class="muted">服用感受：${esc(log.feeling)}</div>`:''}${log.note?`<div class="muted">备注：${esc(log.note)}</div>`:''}<button class="btn ghost full" style="margin-top:10px" data-act="edit-log" data-id="${m.id}" data-slot="${log.slot}" data-date="${log.date}">修改记录</button></div>`).join(''):'<div class="empty">还没有服药记录</div>'}`;
+}
+function viewPrivacy(){
+  return `<div class="section-title" style="margin-top:0">外部提醒模式</div><div class="seg">${[['detail','详情'],['alias','暗号'],['life_text','生活化'],['low_sensitive','极简']].map(x=>`<button class="${state.externalMode===x[0]?'on':''}" data-act="mode" data-v="${x[0]}">${x[1]}</button>`).join('')}</div><p class="muted">影响锁屏、通知栏与手表；默认使用生活化文案。</p>
+    <div class="section-title">通知预览</div><div class="notice-preview"><div class="muted">服药管理</div><b>${esc(extText(state.meds[0]||{id:'x',alias:'小任务',realName:'药品',spec:''}))}</b></div>
+    <div class="banner" style="margin-top:14px">应用内本人可查看真名；锁屏、手表和亲友按授权显示。</div>
+    <div class="section-title">亲友可见权限</div><p class="muted">按药品与亲友分别授权。</p>
+    ${state.meds.map(m=>`<div class="card"><div class="strong">${esc(m.alias)} <span class="muted">· ${esc(m.realName)}</span></div><div class="divider"></div>${state.relatives.map(r=>{const on=(state.relativeVisible[m.id]||[]).includes(r.id);return `<div class="row between" style="min-height:44px"><span>${esc(r.name)} · ${esc(r.relation)}</span><button class="toggle ${on?'on':''}" data-act="toggle-visible" data-mid="${m.id}" data-rid="${r.id}" aria-label="切换授权"></button></div>`}).join('')}</div>`).join('')}
+    <div class="card list-card"><div class="list-row"><span class="list-icon">◷</span><span class="grow">智能手表提醒</span><span class="muted">有一项待确认</span></div><div class="list-row"><span class="list-icon">☾</span><span class="grow">静音时段</span><span class="muted">22:00–07:00</span></div><div class="list-row" data-act="export-anon"><span class="list-icon">⇩</span><span class="grow">导出去敏版</span><span class="chev">›</span></div></div><p class="muted">去敏导出使用外部称呼，不包含诊断。</p>`;
+}
+function syncScheduleDraft(){
+  if(!draft)return;
+  const val=id=>document.getElementById(id)?.value;
+  if(val('doseCount')!=null)draft.doseCount=Number(val('doseCount'))||1;
+  if(val('unit')!=null)draft.unit=val('unit');
+  draft.dose=`${draft.doseCount}${draft.unit||'片'}`;
+  if(val('method')!=null)draft.method=val('method');
+  if(val('newTime')!=null)draft.newTime=val('newTime');
+  if(val('start')!=null)draft.start=val('start');
+  if(val('end')!=null)draft.end=val('end');
+  if(val('dietText')!=null)draft.dietText=val('dietText');
+  if(val('dietMinutes')!=null)draft.dietMinutes=val('dietMinutes');
+  if(val('stockQty')!=null)draft.stockQty=val('stockQty');
+  if(val('stockThreshold')!=null)draft.stockThreshold=val('stockThreshold');
+}
+function syncConfirmDraft(){
+  if(!draft)return;
+  const val=id=>document.getElementById(id)?.value;
+  if(val('realName')!=null)draft.realName=val('realName');
+  if(val('spec')!=null)draft.spec=val('spec');
+  if(val('form')!=null)draft.form=val('form');
+  if(val('manufacturer')!=null)draft.manufacturer=val('manufacturer');
+  if(val('alias')!=null)draft.alias=val('alias');
+}
+function bind(){
+  document.querySelectorAll('[data-act]').forEach(el=>el.onclick=(event)=>{
+    event.stopPropagation();
+    const a=el.dataset.act;
+    if(a==='add'){draft=null;go('add');}
+    else if(a==='load-demo'){state=migrateState({version:3,profile:{name:''},externalMode:'life_text',relatives:[],meds:[{id:'demo1',realName:'示例药品',spec:'5mg',form:'片剂',manufacturer:'',alias:'小绿',dose:'1片',doseCount:1,method:'口服',scheduleV3:{days:[1,2,3,4,5,6,7],times:['09:00','17:00']},startDate:todayKey(),endDate:'',dietRules:[{direction:'after',window_min:120,display_text:'忌浓茶'}],stockEnabled:true,stockQty:12,stockThreshold:5}],checkins:{demo1:[]},relativeVisible:{demo1:[]}});save();toast('已进入示例，可在药箱编辑');render();}
+    else if(a==='go-meds')switchTab('meds');
+    else if(a==='checkin'){draft={feeling:'',note:''};const m=state.meds.find(x=>x.id===el.dataset.id);go('checkin',{id:m.id,slot:el.dataset.slot||todaySlots(m)[0]});}
+    else if(a==='edit-med'){const m=state.meds.find(x=>x.id===el.dataset.id);draftFromMed(m);go('schedule');}
+    else if(a==='quick-stock'){const m=state.meds.find(x=>x.id===el.dataset.id),next=prompt('填写当前剩余数量',String(m.stockQty));if(next!==null&&next.trim()!==''&&!Number.isNaN(Number(next))){m.stockEnabled=true;m.stockQty=Math.max(0,Number(next));save();render();}}
+    else if(a==='quick-taken'){draft={feeling:'',note:''};go('checkin',{id:el.dataset.id,slot:el.dataset.slot});}
+    else if(a==='quick-snooze'){setDose(el.dataset.id,el.dataset.slot,'snoozed',{snoozedUntil:Date.now()+15*60000});toast('15 分钟后再提醒');render();}
+    else if(['scan','photo','manual'].includes(a)){
+      draft=null;ensureDraft();
+      if(a!=='manual')Object.assign(draft,{realName:'苯磺酸氨氯地平片',spec:'5mg',form:'片剂',aliases:[]});
+      if(a==='photo'){const input=$('#photoInput');input.value='';input.click();}
+      else go('confirm');
+    }
+    else if(a==='alias'){syncConfirmDraft();draft.alias=el.dataset.v;render();}
+    else if(a==='custom-alias'){syncConfirmDraft();draft.alias='';render();setTimeout(()=>$('#alias')?.focus(),0);}
+    else if(a==='to-schedule'){
+      draft.realName=$('#realName').value.trim();draft.spec=$('#spec').value.trim();draft.form=$('#form').value.trim();draft.manufacturer=$('#manufacturer').value.trim();draft.alias=$('#alias').value.trim();
+      if(!draft.realName||!draft.alias)return toast('请确认药名与外部称呼');
+      if(state.meds.some(m=>m.alias===draft.alias&&m.id!==draft.editingId))return toast('该外部称呼已存在，请换一个');
+      go('schedule');
+    }
+    else if(a==='toggle-day'){syncScheduleDraft();const d=Number(el.dataset.day);draft.days=draft.days.includes(d)?draft.days.filter(x=>x!==d):[...draft.days,d].sort();render();}
+    else if(a==='add-time'){syncScheduleDraft();if(draft.newTime&&!draft.times.includes(draft.newTime))draft.times.push(draft.newTime);draft.times.sort();render();}
+    else if(a==='remove-time'){syncScheduleDraft();draft.times=draft.times.filter(x=>x!==el.dataset.time);render();}
+    else if(a==='toggle-stock'){syncScheduleDraft();draft.stockEnabled=!draft.stockEnabled;render();}
+    else if(a==='edit-info')go('confirm');
+    else if(a==='save-med'){
+      syncScheduleDraft();
+      if(!draft.days.length||!draft.times.length)return toast('请至少选择一天和一个时间');
+      const med={id:draft.editingId||'m'+Date.now(),realName:draft.realName,spec:draft.spec,form:draft.form,manufacturer:draft.manufacturer,alias:draft.alias,dose:draft.dose,doseCount:Number(draft.doseCount)||1,unit:draft.unit||'片',method:draft.method,scheduleV3:{days:draft.days,times:draft.times},startDate:draft.start,endDate:draft.end,dietRules:draft.dietText&&Number(draft.dietMinutes)>0?[{label:draft.dietText,display_text:draft.dietText,direction:'after',window_min:Number(draft.dietMinutes),severity:'info',reason:'用户设置'}]:[],stockEnabled:draft.stockEnabled,stockQty:draft.stockEnabled?Number(draft.stockQty)||0:0,stockThreshold:draft.stockEnabled?Number(draft.stockThreshold)||0:0};
+      if(draft.editingId){const i=state.meds.findIndex(x=>x.id===draft.editingId);state.meds.splice(i,1,med);}else{state.meds.push(med);state.checkins[med.id]=[];state.relativeVisible[med.id]=[];}
+      save();draft=null;toast('药品设置已保存');setTimeout(()=>switchTab('meds'),500);
+    }
+    else if(a==='stop-med'){if(confirm('确定停用并删除这项药品设置吗？历史记录也将删除。')){state.meds=state.meds.filter(m=>m.id!==draft.editingId);delete state.checkins[draft.editingId];delete state.relativeVisible[draft.editingId];save();draft=null;switchTab('meds');}}
+    else if(a==='feeling'){draft=draft||{};draft.feeling=el.dataset.v;draft.note=$('#note')?.value||'';draft.actualTime=$('#actualTime')?.value||'';render();}
+    else if(a==='save-checkin'){const m=state.meds.find(x=>x.id===route.params.id),date=route.params.date||todayKey(),time=$('#actualTime')?.value||new Date().toTimeString().slice(0,5),ts=new Date(`${date}T${time}:00`).getTime();setDose(m.id,route.params.slot,el.dataset.st,{ts,feeling:draft?.feeling||'',note:$('#note')?.value||''},date);toast('记录已保存');setTimeout(back,450);}
+    else if(a==='history')go('history');
+    else if(a==='edit-log'){const log=doseLog(el.dataset.id,el.dataset.slot,el.dataset.date);draft={feeling:log?.feeling||'',note:log?.note||''};go('checkin',{id:el.dataset.id,slot:el.dataset.slot,date:el.dataset.date});}
+    else if(a==='edit-profile'){const name=prompt('设置你希望显示的称呼',state.profile?.name||'');if(name!==null){state.profile.name=name.trim();save();render();}}
+    else if(a==='relatives')go('relatives');
+    else if(a==='privacy')go('privacy');
+    else if(a==='mode'){state.externalMode=el.dataset.v;save();render();}
+    else if(a==='toggle-visible'){const arr=state.relativeVisible[el.dataset.mid]||[];state.relativeVisible[el.dataset.mid]=arr.includes(el.dataset.rid)?arr.filter(x=>x!==el.dataset.rid):[...arr,el.dataset.rid];save();render();}
+    else if(a==='care')toast(`已给${el.dataset.name}发一句关心（演示）`);
+    else if(a==='invite')toast('邀请功能将在正式小程序接入');
+    else if(a==='lock'){lockNeeded=true;showLock();}
+    else if(a==='export-json')exportJson();
+    else if(a==='import-json')$('#jsonInput').click();
+    else if(a==='export-anon')exportReport(true);
+    else if(a==='export-html')exportReport(false);
+  });
+  if($('#alias'))$('#alias').oninput=e=>{draft.alias=e.target.value;const p=$('#preview');if(p)p.textContent=(draft.alias||'小任务')+'该到点了'};
+}
+function showLock(){
+  if($('#privacyLock'))return;
+  const el=document.createElement('div');el.className='lock';el.id='privacyLock';el.innerHTML='<div class="lock-icon">▣</div><h2>隐私锁</h2><p>点击解锁本次会话<br><small style="color:#aeb9b1">解锁前不显示药品真名</small></p>';
+  el.onclick=()=>{lockNeeded=false;el.remove()};$('#app').appendChild(el);
+}
+function download(name,text,type='text/plain;charset=utf-8'){
+  const blob=new Blob([text],{type}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),500);
+}
+function exportJson(){download(`服药管理_V2备份_${todayKey()}.json`,JSON.stringify({version:state.version,exportedAt:new Date().toISOString(),data:state},null,2),'application/json;charset=utf-8');toast('JSON 备份已导出')}
+function exportReport(anon){
+  const todayPlanned=doseItems().map(x=>({m:x.m,log:x.log||{date:todayKey(),slot:x.slot,status:slotStatus(x.m,x.slot)}}));
+  const older=allDoseRows().filter(x=>x.log.date!==todayKey());
+  const rows=[...todayPlanned,...older].map(({m,log})=>`<tr><td>${esc(log.date)}</td><td>${esc(anon?m.alias:m.realName)}</td><td>${anon?'已去敏':esc(m.spec)}</td><td>${esc(log.slot)}</td><td>${actualText(log)||'—'}</td><td>${esc(statusText(log.status))}</td><td>${esc(log.feeling||'—')}</td><td>${esc(log.note||'—')}</td><td>${esc((m.dietRules||[]).map(r=>`${r.display_text||r.label} ${r.window_min||0}分钟`).join('；')||'—')}</td></tr>`).join('');
+  const html=`<!doctype html><meta charset="utf-8"><title>服药记录</title><style>body{font-family:sans-serif;padding:28px;color:#172018}table{border-collapse:collapse;width:100%;font-size:13px}th,td{border:1px solid #dfe5df;padding:8px;vertical-align:top}th{background:#edf7ee}</style><h1>服药记录${anon?'（去敏版）':''}</h1><p>生成时间：${new Date().toLocaleString('zh-CN')}</p><table><tr><th>日期</th><th>药品/外部称呼</th><th>规格</th><th>计划时间</th><th>实际时间</th><th>状态</th><th>服用感受</th><th>备注</th><th>用户设置的间隔提醒</th></tr>${rows||'<tr><td colspan="9">暂无记录</td></tr>'}</table><p>本报告仅整理用户自行记录的信息，不提供诊断、处方或医疗建议。间隔提醒来自用户设置，请以说明书、医生或药师指导为准。</p>`;
+  download(`服药记录_${anon?'去敏版_':''}${todayKey()}.html`,html,'text/html;charset=utf-8');toast('报告已导出');
+}
+$('#photoInput').onchange=e=>{if(e.target.files?.[0]){draft.aliases=[];draft.alias='';ensureDraft();toast('照片已读取，以下为候选结果');go('confirm')}};
+$('#jsonInput').onchange=e=>{
+  const f=e.target.files?.[0];if(!f)return;const r=new FileReader();
+  r.onload=()=>{try{const parsed=JSON.parse(r.result),next=parsed.data||parsed;state=migrateState(next);save();toast('备份已导入');render()}catch(err){toast('备份格式无效')}};
+  r.readAsText(f,'utf-8');
+};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)lockNeeded=true;else if(lockNeeded)showLock()});
+setInterval(()=>{if(route.type==='tab'&&route.tab==='home')render()},60000);
+load();render();
+</script>
+</body>
+</html>
